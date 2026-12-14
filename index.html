@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>OMNIQUANT AI</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: #0f1626;
+      --card-border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #38bdf8;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: env(safe-area-inset-top, 14px) 14px 36px;
+      line-height: 1.4;
+    }
+    .wrap { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 14px; padding: 12px 14px; position: sticky; top: 8px; z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; letter-spacing: .5px; font-size: 16px; }
+    .brand span { color: var(--accent); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.err { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    .btn {
+      background: #1e293b; color: var(--text); border: 1px solid #334155;
+      border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn:active { opacity: .8; }
+    .btn-danger { background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.4); color: #fca5a5; }
+    .card {
+      background: var(--card); border: 1px solid var(--card-border);
+      border-radius: 14px; padding: 14px;
+    }
+    .safe {
+      background: rgba(245,158,11,.08); border-color: rgba(245,158,11,.35);
+      color: #fde68a; font-size: 12px;
+    }
+    .sec-title {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 700; letter-spacing: .8px; color: var(--muted);
+      text-transform: uppercase; margin-bottom: 12px;
+    }
+    .pill {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      background: rgba(34,197,94,.15); color: var(--green); font-weight: 700;
+    }
+    .pill.paused { background: rgba(245,158,11,.15); color: var(--accent); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat {
+      background: rgba(255,255,255,.02); border: 1px solid var(--card-border);
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .stat-val { font-size: 20px; font-weight: 800; }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .row {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(255,255,255,.02); border: 1px solid var(--card-border);
+      border-radius: 10px; padding: 10px 12px; font-size: 13px;
+    }
+    .row a { color: var(--text); text-decoration: none; font-weight: 700; }
+    .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .right { text-align: right; }
+    .empty { color: var(--muted); font-size: 13px; padding: 6px 0; }
+    .search {
+      width: 100%; background: #090e1a; border: 1px solid var(--card-border);
+      color: var(--text); border-radius: 10px; padding: 9px 12px; font-size: 13px; margin-bottom: 10px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 4px; border-bottom: 1px solid var(--card-border); }
+    td { padding: 8px 4px; border-bottom: 1px solid rgba(30,41,59,.5); }
+    td a { color: var(--text); text-decoration: none; font-weight: 700; }
+    .foot { text-align: center; font-size: 11px; color: var(--muted); padding-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand"><div id="statusDot" class="dot"></div>OMNIQUANT <span>AI</span></div>
+      <button class="btn" onclick="refreshAll()">↻ Refresh</button>
+    </div>
+
+    <div class="card safe">
+      <strong>24/7 CLOUD PAPER BOT:</strong> Live synced with Cloudflare Workers ($300 start · $10 flat · max 10 open · 200 trade cap). No wallet or real funds connected.
+    </div>
+
+    <div class="card">
+      <div class="sec-title">
+        <span>● CLOUD PAPER DESK</span>
+        <span id="botStatus" class="pill">CONNECTING...</span>
+      </div>
+      <div class="grid">
+        <div class="stat">
+          <div id="balVal" class="stat-val">$—</div>
+          <div id="netVal" class="stat-lbl">Balance (Start $300)</div>
+        </div>
+        <div class="stat">
+          <div id="tradesVal" class="stat-val">0 / 200</div>
+          <div id="openCountVal" class="stat-lbl">0/10 open · 0 pending</div>
+        </div>
+        <div class="stat">
+          <div id="wrVal" class="stat-val">—</div>
+          <div id="wlVal" class="stat-lbl">Win Rate (0W / 0L)</div>
+        </div>
+        <div class="stat">
+          <div id="pfVal" class="stat-val">—</div>
+          <div class="stat-lbl">Profit Factor</div>
+        </div>
+      </div>
+      <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center;">
+        <span id="lastSync" class="sub">Syncing...</span>
+        <button class="btn btn-danger" onclick="resetBot()">Reset $300 Bot</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>● OPEN POSITIONS</span><span id="openPill" class="sub">0 / 10</span></div>
+      <div id="openList" class="list"><div class="empty">No open positions.</div></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>● PENDING 60s CONFIRMATION</span><span id="pendPill" class="sub">0</span></div>
+      <div id="pendList" class="list"><div class="empty">No coins waiting for 60s candle check.</div></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>● RECENT CLOSED TRADES</span><span id="closedPill" class="sub">Last 15</span></div>
+      <div id="closedList" class="list"><div class="empty">No closed trades yet.</div></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title"><span>● LASER SORTER · SOLANA LIVE</span><span id="pairCount" class="sub">0 pairs</span></div>
+      <input id="filterInput" class="search" placeholder="Filter by token symbol..." oninput="renderPairs()" />
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>TOKEN</th><th>PRICE</th><th>5M VOL</th><th>LIQ</th><th>SCORE</th></tr></thead>
+          <tbody id="pairsBody"><tr><td colspan="5" class="empty">Loading DexScreener...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="foot">OMNIQUANT AI · Auto-refreshes every 30s · Public data only</div>
+  </div>
+
+  <script>
+    const WORKER_URL = "https://omniquant-scanner.xxxtobitxxx.workers.dev";
+    let cachedPairs = [];
+
+    function fmtPrice(n) {
+      if (!n || !isFinite(n)) return "$—";
+      if (n < 0.001) return "$" + Number(n).toExponential(2);
+      return "$" + Number(n).toPrecision(5);
+    }
+
+    function fmtUsd(n) {
+      n = Number(n || 0);
+      if (n >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+      if (n >= 1e3) return "$" + (n / 1e3).toFixed(1) + "k";
+      return "$" + n.toFixed(0);
+    }
+
+    function score(p) {
+      const liq = Number(p.liquidity?.usd || 0);
+      const vol = Number(p.volume?.h24 || 0);
+      const tx = Number(p.txns?.h24?.buys || 0) + Number(p.txns?.h24?.sells || 0);
+      const age = (Date.now() - Number(p.pairCreatedAt || Date.now())) / 3600000;
+      let s = 0;
+      s += Math.min(25, Math.log10(liq + 1) * 4);
+      s += Math.min(25, Math.log10(vol + 1) * 4);
+      s += Math.min(20, Math.log10(tx + 1) * 4);
+      s += Math.max(-20, Math.min(20, Number(p.priceChange?.h24 || 0) * 0.25));
+      if (age < 1) s -= 12;
+      if (liq < 10000) s -= 18;
+      if (vol < liq * 0.05) s -= 8;
+      return Math.max(0, Math.min(100, Math.round(s)));
+    }
+
+    async function loadBotState() {
+      const dot = document.getElementById("statusDot");
+      const statusEl = document.getElementById("botStatus");
+      try {
+        const r = await fetch(WORKER_URL + "/state?t=" + Date.now());
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const s = await r.json();
+        dot.classList.remove("err");
+        statusEl.textContent = s.status || "RUNNING";
+        statusEl.className = "pill" + (String(s.status).includes("COMPLETE") ? " paused" : "");
+
+        const bal = Number(s.balance || 0);
+        const net = bal - 300;
+        document.getElementById("balVal").textContent = "$" + bal.toFixed(2);
+        const netEl = document.getElementById("netVal");
+        netEl.textContent = `Net: ${net >= 0 ? "+" : ""}$${net.toFixed(2)} (Start $300)`;
+        netEl.className = "stat-lbl " + (net > 0 ? "pos" : net < 0 ? "neg" : "");
+
+        const open = s.positions || [];
+        const pend = s.pending || [];
+        const closed = s.closed || [];
+        document.getElementById("tradesVal").textContent = `${closed.length} / ${s.maxTotalTrades || 200}`;
+        document.getElementById("openCountVal").textContent = `${open.length}/${s.maxOpenTrades || 10} open · ${pend.length} pending`;
+        document.getElementById("wrVal").textContent = s.winRate || "—";
+        document.getElementById("wlVal").textContent = `Win Rate (${s.wins || 0}W / ${s.losses || 0}L)`;
+        document.getElementById("pfVal").textContent = s.profitFactor || "—";
+        document.getElementById("lastSync").textContent = "Synced " + new Date().toLocaleTimeString();
+
+        // Open positions
+        document.getElementById("openPill").textContent = `${open.length} / ${s.maxOpenTrades || 10}`;
+        document.getElementById("openList").innerHTML = open.length
+          ? open.map(p => {
+              const pct = ((p.lastPrice / p.fillPrice) - 1) * 100;
+              const mins = Math.max(0, Math.floor((Date.now() - p.entryTime) / 60000));
+              return `<div class="row">
+                <div><a href="${p.url}" target="_blank">${p.symbol}</a><div class="sub">Fill ${fmtPrice(p.fillPrice)} · ${mins}m / 15m</div></div>
+                <div class="right"><div class="${pct >= 0 ? "pos" : "neg"}" style="font-weight:700">${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%</div><div class="sub">Now ${fmtPrice(p.lastPrice)}</div></div>
+              </div>`;
+            }).join("")
+          : `<div class="empty">No open positions.</div>`;
+
+        // Pending 60s
+        document.getElementById("pendPill").textContent = pend.length;
+        document.getElementById("pendList").innerHTML = pend.length
+          ? pend.map(p => {
+              const sec = Math.max(0, Math.floor((Date.now() - p.signalTime) / 1000));
+              return `<div class="row">
+                <div><a href="${p.url}" target="_blank">${p.symbol}</a><div class="sub">P0 ${fmtPrice(p.p0)} · Score ${p.score}/100</div></div>
+                <div class="right"><div style="color:var(--accent);font-weight:700">${sec}s / 60s</div><div class="sub">Waiting 1m close</div></div>
+              </div>`;
+            }).join("")
+          : `<div class="empty">No coins waiting for 60s candle check.</div>`;
+
+        // Closed trades
+        document.getElementById("closedList").innerHTML = closed.length
+          ? closed.slice(0, 15).map(c => `<div class="row">
+              <div><strong>${c.symbol}</strong><div class="sub">${c.reason} · ${new Date(c.closedAt).toLocaleTimeString()}</div></div>
+              <div class="right"><div class="${c.pnl >= 0 ? "pos" : "neg"}" style="font-weight:700">${c.pnl >= 0 ? "+" : ""}$${Number(c.pnl).toFixed(2)}</div><div class="sub">${c.pct >= 0 ? "+" : ""}${c.pct}%</div></div>
+            </div>`).join("")
+          : `<div class="empty">No closed trades yet.</div>`;
+      } catch (e) {
+        dot.classList.add("err");
+        statusEl.textContent = "OFFLINE";
+        statusEl.className = "pill paused";
+      }
+    }
+
+    async function loadPairs() {
+      try {
+        const r = await fetch("https://api.dexscreener.com/token-profiles/latest/v1");
+        const profiles = await r.json();
+        const addrs = [...new Set(profiles.filter(x => x.chainId === "solana").slice(0, 25).map(x => x.tokenAddress).filter(Boolean))];
+        if (!addrs.length) return;
+        const r2 = await fetch("https://api.dexscreener.com/tokens/v1/solana/" + addrs.join(","));
+        const arr = await r2.json();
+        const best = new Map();
+        for (const p of (Array.isArray(arr) ? arr : [])) {
+          const k = p.baseToken?.address;
+          if (!k) continue;
+          if (!best.has(k) || Number(p.liquidity?.usd || 0) > Number(best.get(k).liquidity?.usd || 0)) best.set(k, p);
+        }
+        cachedPairs = [...best.values()].sort((a, b) => score(b) - score(a));
+        document.getElementById("pairCount").textContent = cachedPairs.length + " pairs";
+        renderPairs();
+      } catch (_) {}
+    }
+
+    function renderPairs() {
+      const q = (document.getElementById("filterInput").value || "").trim().toLowerCase();
+      const rows = cachedPairs.filter(p => !q || (p.baseToken?.symbol || "").toLowerCase().includes(q));
+      document.getElementById("pairsBody").innerHTML = rows.length
+        ? rows.map(p => {
+            const sc = score(p);
+            const v5 = Number(p.volume?.m5 || 0);
+            const liq = Number(p.liquidity?.usd || 0);
+            const pass = sc >= 65 && v5 >= 8000 && liq >= 15000;
+            return `<tr>
+              <td><a href="${p.url}" target="_blank">${p.baseToken?.symbol || "?"}</a></td>
+              <td>${fmtPrice(Number(p.priceUsd))}</td>
+              <td class="${v5 >= 8000 ? "pos" : ""}">${fmtUsd(v5)}</td>
+              <td>${fmtUsd(liq)}</td>
+              <td class="${pass ? "pos" : ""}" style="font-weight:700">${sc}/100</td>
+            </tr>`;
+          }).join("")
+        : `<tr><td colspan="5" class="empty">No matching pairs.</td></tr>`;
+    }
+
+    async function resetBot() {
+      if (!confirm("Reset the 24/7 Cloud Paper Bot back to $300.00 and 0/200 trades?")) return;
+      await fetch(WORKER_URL + "/reset");
+      await loadBotState();
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadBotState(), loadPairs()]);
+    }
+
+    refreshAll();
+    setInterval(refreshAll, 30000);
+  </script>
+</body>
+</html>
